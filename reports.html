@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Отчеты статистики</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 20px; 
+            background: url('backiee-319831-landscape.jpg') no-repeat center center fixed;
+            background-size: cover;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
+            font-size: 2.5rem;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        a {
+            display: inline-block; 
+            padding: 12px 24px; 
+            background: linear-gradient(135deg, #6c757d, #495057); 
+            color: white; 
+            text-decoration: none; 
+            border-radius: 10px; 
+            transition: all 0.3s ease;
+            font-weight: 500;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        a:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        button { 
+            padding: 12px 24px; 
+            margin: 5px; 
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(79, 172, 254, 0.4);
+        }
+        
+        #result {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(5px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        #result h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #4facfe;
+            padding-bottom: 10px;
+            font-size: 1.5rem;
+        }
+        
+        #result div[style*="font-family: monospace"] {
+            background: #f8f9fa !important;
+            padding: 20px !important;
+            border-radius: 10px !important;
+            border: 1px solid #e9ecef;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        #result div[style*="margin-left"] {
+            background: white;
+            margin: 8px 0 !important;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border-left: 4px solid #4facfe;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        #result div[style*="margin-left"]:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+            font-size: 1.2rem;
+            font-style: italic;
+        }
+        
+        .error {
+            background: rgba(248, 215, 218, 0.9);
+            color: #721c24;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #f5c6cb;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            h1 { 
+                font-size: 2rem; 
+                padding: 15px;
+            }
+            
+            .controls { 
+                flex-direction: column; 
+                align-items: center; 
+            }
+            
+            button, a { 
+                width: 100%;
+                max-width: 300px;
+                text-align: center; 
+            }
+            
+            #result {
+                margin: 20px 10px;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Отчеты статистики переходов</h1>
+    
+    <div class="controls">
+        <a href="/">
+            Назад к сокращению ссылок
+        </a>
+            
+        <button onclick="getReport(['SourceIP', 'TimeInterval', 'URL'])">
+            получите и распишитесь
+        </button>
+    </div>
+    
+    <div id="result"></div>
+
+    <script>
+        function buildTree(data) {
+            const itemsMap = {};
+            data.forEach(item => {
+                itemsMap[item.Id] = { ...item, children: [] };
+            });
+            
+            const roots = [];
+            data.forEach(item => {
+                if (item.Pid === null) {
+                    roots.push(itemsMap[item.Id]);
+                } else {
+                    if (itemsMap[item.Pid]) {
+                        itemsMap[item.Pid].children.push(itemsMap[item.Id]);
+                    }
+                }
+            });
+            
+            return roots;
+        }
+        
+        function renderTree(nodes, level = 0) {
+            let html = '';
+            const indent = '&nbsp;&nbsp;&nbsp;&nbsp;'.repeat(level);
+            
+            nodes.forEach(node => {
+                const value = node.SourceIP || node.TimeInterval || node.URL || 'Root';
+                html += `<div style="margin-left: ${level * 20}px; padding: 2px;">`;
+                html += `${indent}<strong>${value}</strong> - ${node.Count} переходов`;
+                html += '</div>';
+                
+                if (node.children && node.children.length > 0) {
+                    html += renderTree(node.children, level + 1);
+                }
+            });
+            
+            return html;
+        }
+
+        async function getReport(dimensions) {
+            try {
+                const response = await fetch('/report', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ Dimensions: dimensions })
+                });
+                
+                const data = await response.json();
+                
+                if (data.length === 0) {
+                    document.getElementById('result').innerHTML = '<h3>Нет данных</h3>';
+                    return;
+                }
+                
+                const tree = buildTree(data);
+                const treeHtml = renderTree(tree);
+                
+                document.getElementById('result').innerHTML = 
+                    '<h3>Отчётик:</h3>' +
+                    '<div style="font-family: monospace; background: #f5f5f5; padding: 15px; border-radius: 5px;">' +
+                    treeHtml 
+                    '</div>';
+                    
+            } catch (error) {
+                document.getElementById('result').innerHTML = 
+                    '<h3>Ошибка:</h3><p>' + error.message + '</p>';
+            }
+        }
+    </script>
+</body>
+</html>

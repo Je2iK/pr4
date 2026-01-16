@@ -1,0 +1,15 @@
+{
+  "name": "сокращатель ссылок",
+  "version": "1.0.0",
+  "description": "сокращение ссылочек",
+  "main": "url_service.js",
+  "scripts": {
+    "start": "node url_service.js",
+    "stats": "node statistics_service.js",
+    "dev": "node url_service.js & node statistics_service.js"
+  },
+  "dependencies": {
+    "express": "^4.22.1",
+    "node-fetch": "^2.7.0"
+  }
+}
